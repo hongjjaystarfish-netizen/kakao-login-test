@@ -1,0 +1,155 @@
+​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​ <!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>카카오 로그인 데모</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --card-bg: #f7f7f8;
+    --border: #e5e5e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212;
+      --text: #f0f0f0;
+      --card-bg: #1e1e1e;
+      --border: #333333;
+    }
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  h1 { font-size: 1.4rem; margin-bottom: 24px; }
+  #kakao-login-btn { cursor: pointer; border: none; background: none; padding: 0; }
+  #kakao-login-btn img { width: 220px; }
+  #result {
+    margin-top: 32px;
+    width: 100%;
+    max-width: 400px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: none;
+  }
+  #result.show { display: block; }
+  #result p { margin: 6px 0; font-size: 0.95rem; word-break: break-all; }
+  #result img#profile-img { width: 64px; height: 64px; border-radius: 50%; margin-bottom: 10px; }
+  #logout-btn {
+    margin-top: 16px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: none;
+  }
+  #logout-btn.show { display: inline-block; }
+  #error { color: #e53935; margin-top: 16px; display: none; }
+</style>
+</head>
+<body>
+
+<h1>카카오 로그인 테스트</h1>
+
+<button id="kakao-login-btn">
+  <img src="https://developers.kakao.com/assets/img/about/logos/kakaologin/kr/kakao_login_medium_wide.png" alt="카카오 로그인" />
+</button>
+
+<div id="result">
+  <img id="profile-img" src="" alt="" style="display:none;" />
+  <p><strong>닉네임:</strong> <span id="nickname">-</span></p>
+  <p><strong>이메일:</strong> <span id="email">-</span></p>
+  <p><strong>카카오 고유 ID:</strong> <span id="kakao-id">-</span></p>
+</div>
+
+<button id="logout-btn">로그아웃</button>
+<p id="error"></p>
+
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js"></script>
+<script>
+  Kakao.init('0c759345d5f8e41372af8d5dd0552caf');
+  console.log('Kakao SDK 초기화 상태:', Kakao.isInitialized());
+
+  const loginBtn = document.getElementById('kakao-login-btn');
+  const logoutBtn = document.getElementById('logout-btn');
+  const resultBox = document.getElementById('result');
+  const errorBox = document.getElementById('error');
+
+  loginBtn.addEventListener('click', () => {
+    errorBox.style.display = 'none';
+    Kakao.Auth.login({
+      success: function (authObj) {
+        console.log('로그인 성공', authObj);
+        fetchUserInfo();
+      },
+      fail: function (err) {
+        console.error('로그인 실패', err);
+        errorBox.textContent = '로그인 실패: ' + JSON.stringify(err);
+        errorBox.style.display = 'block';
+      },
+    });
+  });
+
+  function fetchUserInfo() {
+    Kakao.API.request({
+      url: '/v2/user/me',
+      success: function (res) {
+        console.log('사용자 정보', res);
+        const nickname = res.kakao_account?.profile?.nickname || '(제공 안 됨)';
+        const email = res.kakao_account?.email || '(제공 안 됨)';
+        const profileImg = res.kakao_account?.profile?.profile_image_url;
+        const kakaoId = res.id;
+
+        document.getElementById('nickname').textContent = nickname;
+        document.getElementById('email').textContent = email;
+        document.getElementById('kakao-id').textContent = kakaoId;
+
+        const imgEl = document.getElementById('profile-img');
+        if (profileImg) {
+          imgEl.src = profileImg;
+          imgEl.style.display = 'block';
+        }
+
+        resultBox.classList.add('show');
+        logoutBtn.classList.add('show');
+        loginBtn.style.display = 'none';
+      },
+      fail: function (err) {
+        console.error('사용자 정보 조회 실패', err);
+        errorBox.textContent = '사용자 정보 조회 실패: ' + JSON.stringify(err);
+        errorBox.style.display = 'block';
+      },
+    });
+  }
+
+  logoutBtn.addEventListener('click', () => {
+    if (!Kakao.Auth.getAccessToken()) {
+      return;
+    }
+    Kakao.Auth.logout(function () {
+      console.log('로그아웃 완료');
+      resultBox.classList.remove('show');
+      logoutBtn.classList.remove('show');
+      loginBtn.style.display = 'inline-block';
+      document.getElementById('profile-img').style.display = 'none';
+    });
+  });
+</script>
+
+</body>
+</html>
